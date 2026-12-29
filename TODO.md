@@ -2,7 +2,7 @@
 
 ## Week 1: Hygiene & Mesh API Foundation
 - [x] **Day 1 (Light · 1–2 commits):** Add `.env.example` with `MESH_API_KEY=` and `MESH_BASE_URL=`, and verify `.env`, `node_modules/`, and `dist/` are in `.gitignore`.
-- [ ] **Day 2 (Dark · 4–5 commits):** Create `src/lib/meshClient.ts` wrapper, add request timeout/error handling, export TypeScript response types, and add basic input sanitization.
+- [x] **Day 2 (Dark · 4–5 commits):** Create `src/lib/meshClient.ts` wrapper, add request timeout/error handling, export TypeScript response types, and add basic input sanitization.
 - [ ] **Day 3 (Light · 1 commit):** Update `README.md` with project overview, local setup steps, and environment variable instructions.
 - [ ] **Day 4 (Medium · 3 commits):** Add strict TypeScript types for health metrics (workouts, sleep, calories, hydration) in `src/types/health.ts` and refactor existing handlers to use them.
 - [ ] **Day 5 (Light · 1–2 commits):** Add a reusable validation helper for numeric ranges (e.g., non-negative calories, valid sleep hours).
