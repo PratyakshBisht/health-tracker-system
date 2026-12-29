@@ -10,6 +10,7 @@ const DEFAULT_MODEL = 'gpt-4o-mini';
 const DEFAULT_TIMEOUT_MS = 15000;
 
 export type MeshErrorCode =
+  | 'INVALID_INPUT'
   | 'MISSING_API_KEY'
   | 'TIMEOUT'
   | 'HTTP_ERROR'
@@ -58,13 +59,36 @@ async function extractErrorDetail(response: Response): Promise<string> {
   return response.statusText || 'Unknown error';
 }
 
+export function sanitizeMessages(messages: MeshMessage[]): MeshMessage[] {
+  if (!Array.isArray(messages) || messages.length === 0) {
+    throw new MeshClientError('Messages list must contain at least one message.', 'INVALID_INPUT');
+  }
+
+  return messages.map((msg) => {
+    const content = typeof msg.content === 'string' ? msg.content.trim() : '';
+    if (!content) {
+      throw new MeshClientError('Each message must have non-empty content.', 'INVALID_INPUT');
+    }
+
+    return {
+      role: msg.role,
+      content,
+    };
+  });
+}
+
 export async function createChatCompletion(
   messages: MeshMessage[],
   options: MeshCompletionOptions = {}
 ): Promise<MeshCompletionResponse> {
+  const sanitizedMessages = sanitizeMessages(messages);
   const { apiKey, baseUrl } = getMeshConfig();
-  const model = options.model ?? DEFAULT_MODEL;
+  const model = options.model?.trim() || DEFAULT_MODEL;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    throw new MeshClientError('Request timeoutMs must be a positive number.', 'INVALID_INPUT');
+  }
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
@@ -78,7 +102,7 @@ export async function createChatCompletion(
       },
       body: JSON.stringify({
         model,
-        messages,
+        messages: sanitizedMessages,
         temperature: options.temperature ?? 0.2,
         max_tokens: options.maxTokens,
       }),
@@ -121,6 +145,11 @@ export async function completePrompt(
   prompt: string,
   options: MeshCompletionOptions = {}
 ): Promise<string> {
-  const result = await createChatCompletion([{ role: 'user', content: prompt }], options);
+  const sanitizedPrompt = typeof prompt === 'string' ? prompt.trim() : '';
+  if (!sanitizedPrompt) {
+    throw new MeshClientError('Prompt must not be blank.', 'INVALID_INPUT');
+  }
+
+  const result = await createChatCompletion([{ role: 'user', content: sanitizedPrompt }], options);
   return result.choices[0]?.message?.content ?? '';
 }
