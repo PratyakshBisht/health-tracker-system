@@ -1,6 +1,6 @@
 # Health Tracker System
 
-A production-ready full-stack health tracking application that enables users to monitor and manage their health and fitness metrics.
+A full-stack TypeScript health tracking application for logging workouts, sleep, calories, hydration, and body metrics, with an OpenAI-compatible Mesh API client (`src/lib/meshClient.ts`) for generating health insights.
 
 ## Features
 
@@ -124,8 +124,15 @@ health-tracker-system/
 3. **Configure environment variables**
    ```bash
    cp .env.example .env
-   # Edit .env with your configuration
+   # Edit .env with your local database, JWT, and Mesh API values
    ```
+
+   Key variables in `.env.example` (never commit `.env` or real secrets):
+   - `DATABASE_URL` — PostgreSQL connection string (`postgresql://user:password@localhost:5432/health_tracker`)
+   - `JWT_SECRET` / `JWT_REFRESH_SECRET` — signing secrets for access and refresh tokens
+   - `VITE_API_BASE_URL` — frontend API base URL (default: `http://localhost:5000/api`)
+   - `MESH_API_KEY` — API key for the Mesh API client (`your_mesh_api_key_here` placeholder in `.env.example`)
+   - `MESH_BASE_URL` — Mesh API base URL (default: `https://api.meshapi.ai/v1`)
 
 4. **Set up database**
    ```bash
