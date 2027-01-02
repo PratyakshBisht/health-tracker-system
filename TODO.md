@@ -6,7 +6,7 @@
 - [x] **Day 3 (Light · 1 commit):** Update `README.md` with project overview, local setup steps, and environment variable instructions.
 - [x] **Day 4 (Medium · 3 commits):** Add strict TypeScript types for health metrics (workouts, sleep, calories, hydration) in `src/types/health.ts` and refactor existing handlers to use them.
 - [x] **Day 5 (Light · 1–2 commits):** Add a reusable validation helper for numeric ranges (e.g., non-negative calories, valid sleep hours).
-- [ ] **Day 6 (Dark · 4–5 commits):** Build an AI summary helper (`src/services/insightService.ts`) that sends weekly health logs to `meshClient.ts` for concise feedback, plus error fallback when no key is set.
+- [x] **Day 6 (Dark · 4–5 commits):** Build an AI summary helper (`src/services/insightService.ts`) that sends weekly health logs to `meshClient.ts` for concise feedback, plus error fallback when no key is set.
 - [ ] **Day 7 (Light · 1 commit):** Clean up unused imports, dead code, and format files consistently.
 
 ## Week 2: Polish, Testing & Reliability
