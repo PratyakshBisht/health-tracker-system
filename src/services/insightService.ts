@@ -1,3 +1,4 @@
+import { MeshMessage } from '../lib/meshTypes';
 import { HealthMetricSummary, WeeklyHealthLog } from '../types/health';
 import { validateWeeklyHealthLog } from '../utils/validateHealth';
 
@@ -38,4 +39,32 @@ export function summarizeWeeklyMetrics(log: WeeklyHealthLog): HealthMetricSummar
     averageSleepHours,
     totalHydrationMl,
   };
+}
+
+/**
+ * Formats a weekly health log and its computed summary into Mesh API chat messages.
+ */
+export function buildWeeklyInsightMessages(
+  log: WeeklyHealthLog,
+  summary: HealthMetricSummary
+): MeshMessage[] {
+  const userSummary = [
+    `Period: ${log.weekStart} to ${log.weekEnd}`,
+    `Workouts logged: ${log.workouts.length} (${summary.totalWorkoutMinutes} min total, ${summary.totalCaloriesBurned} kcal burned)`,
+    `Meals logged: ${log.calories.length} (${summary.totalCaloriesConsumed} kcal consumed)`,
+    `Sleep entries: ${log.sleep.length} (avg ${summary.averageSleepHours} hrs/night)`,
+    `Hydration entries: ${log.hydration.length} (${summary.totalHydrationMl} ml total)`,
+  ].join('\n');
+
+  return [
+    {
+      role: 'system',
+      content:
+        'You are a concise personal health coach. Summarize weekly trends in 3 short bullet points with practical, non-medical suggestions.',
+    },
+    {
+      role: 'user',
+      content: `Review this weekly health log and provide brief actionable feedback:\n${userSummary}`,
+    },
+  ];
 }
