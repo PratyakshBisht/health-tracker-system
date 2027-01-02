@@ -1,4 +1,5 @@
-import { MeshMessage } from '../lib/meshTypes';
+import { createChatCompletion } from '../lib/meshClient';
+import { MeshCompletionOptions, MeshMessage } from '../lib/meshTypes';
 import { HealthMetricSummary, WeeklyHealthLog } from '../types/health';
 import { validateWeeklyHealthLog } from '../utils/validateHealth';
 
@@ -67,4 +68,23 @@ export function buildWeeklyInsightMessages(
       content: `Review this weekly health log and provide brief actionable feedback:\n${userSummary}`,
     },
   ];
+}
+
+/**
+ * Sends a validated weekly health log to the Mesh API and returns concise feedback.
+ */
+export async function generateWeeklyInsight(
+  log: WeeklyHealthLog,
+  options: MeshCompletionOptions = {}
+): Promise<WeeklyInsightResult> {
+  const summary = summarizeWeeklyMetrics(log);
+  const messages = buildWeeklyInsightMessages(log, summary);
+  const response = await createChatCompletion(messages, options);
+  const feedback = response.choices[0]?.message?.content?.trim() ?? '';
+
+  return {
+    summary,
+    feedback,
+    source: 'mesh',
+  };
 }
