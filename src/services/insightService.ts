@@ -1,4 +1,4 @@
-import { createChatCompletion } from '../lib/meshClient';
+import { createChatCompletion, MeshClientError } from '../lib/meshClient';
 import { MeshCompletionOptions, MeshMessage } from '../lib/meshTypes';
 import { HealthMetricSummary, WeeklyHealthLog } from '../types/health';
 import { validateWeeklyHealthLog } from '../utils/validateHealth';
@@ -71,7 +71,29 @@ export function buildWeeklyInsightMessages(
 }
 
 /**
+ * Generates deterministic summary feedback when the Mesh API key is unset or unavailable.
+ */
+export function buildFallbackFeedback(summary: HealthMetricSummary): string {
+  const sleepNote =
+    summary.averageSleepHours >= 7
+      ? `Sleep averaged ${summary.averageSleepHours} hrs/night, which meets a solid baseline.`
+      : `Sleep averaged ${summary.averageSleepHours} hrs/night; aim for 7+ hours where possible.`;
+
+  const workoutNote =
+    summary.totalWorkoutMinutes >= 150
+      ? `Completed ${summary.totalWorkoutMinutes} workout minutes (${summary.totalCaloriesBurned} kcal burned).`
+      : `Logged ${summary.totalWorkoutMinutes} workout minutes; building toward 150 weekly minutes is a strong target.`;
+
+  return [
+    workoutNote,
+    sleepNote,
+    `Logged ${summary.totalCaloriesConsumed} kcal consumed and ${summary.totalHydrationMl} ml hydration.`,
+  ].join(' ');
+}
+
+/**
  * Sends a validated weekly health log to the Mesh API and returns concise feedback.
+ * Falls back to a deterministic summary when MESH_API_KEY is missing or the request fails.
  */
 export async function generateWeeklyInsight(
   log: WeeklyHealthLog,
@@ -79,12 +101,40 @@ export async function generateWeeklyInsight(
 ): Promise<WeeklyInsightResult> {
   const summary = summarizeWeeklyMetrics(log);
   const messages = buildWeeklyInsightMessages(log, summary);
-  const response = await createChatCompletion(messages, options);
-  const feedback = response.choices[0]?.message?.content?.trim() ?? '';
 
-  return {
-    summary,
-    feedback,
-    source: 'mesh',
-  };
+  try {
+    const response = await createChatCompletion(messages, options);
+    const feedback = response.choices[0]?.message?.content?.trim();
+
+    if (!feedback) {
+      return {
+        summary,
+        feedback: buildFallbackFeedback(summary),
+        source: 'fallback',
+        warning: 'Mesh API returned an empty completion; using local summary fallback.',
+      };
+    }
+
+    return {
+      summary,
+      feedback,
+      source: 'mesh',
+    };
+  } catch (error: unknown) {
+    if (error instanceof MeshClientError && error.code === 'INVALID_INPUT') {
+      throw error;
+    }
+
+    const warning =
+      error instanceof Error
+        ? error.message
+        : 'Mesh API request failed; using local summary fallback.';
+
+    return {
+      summary,
+      feedback: buildFallbackFeedback(summary),
+      source: 'fallback',
+      warning,
+    };
+  }
 }
